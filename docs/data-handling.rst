@@ -119,8 +119,7 @@ The following are **not** private by default:
 
          int b;
          b = 5;
-         #pragma omp parallel \
-             private(b)
+         #pragma omp parallel private(b)
          {
              b = omp_get_thread_num();
              b += 3;
@@ -229,8 +228,7 @@ Mathematical notation: :math:`v_i = 4i`
 
          int a, b;
          a = 5;
-         #pragma omp parallel \
-             shared(a, b)
+         #pragma omp parallel shared(a, b)
          {
              b = a + omp_get_thread_num();
              printf("updated\n");
@@ -267,6 +265,56 @@ Mathematical notation: :math:`v_i = 4i`
    - The final ``b`` value is unpredictable.
    - Individual threads might print ``b`` before it has its final value.
    - This is a **race condition**.
+
+.. dropdown:: Interesting: memory addresses of shared and private variables
+   :color: warning
+
+   The behavior of the memory addresses for the shared and private variables can be illustrated with
+   the following example:
+
+   .. code-block:: c
+
+      #include <stdio.h>
+      #include <omp.h>
+
+      int main(void)
+      {
+         int a = 42;
+         int b = 100;
+
+         printf("Before: &a=%p &b=%p  a=%d b=%d\n", (void *)&a, (void *)&b, a, b);
+
+         #pragma omp parallel num_threads(4) shared(a) private(b)
+         {
+            int tid = omp_get_thread_num();
+            // each thread initializes its private copy of b
+            b = tid * 10;
+
+            #pragma omp critical
+            {
+                  printf("Thread %d: &a=%p  &b=%p  a=%d b=%d\n",
+                        tid, (void *)&a, (void *)&b, a, b);
+            }
+         }
+
+         printf("After: a=%d b=%d\n", a, b);
+
+         return 0;
+      }
+
+   An output using 4 threads of this code is:
+
+   .. code-block:: text
+
+      Before: &a=0x7fff19ffdc80 &b=0x7fff19ffdc84  a=42 b=100
+      Thread 3: &a=0x7fff19ffdc80  &b=0x8eb09bfcdec  a=42 b=30
+      Thread 1: &a=0x7fff19ffdc80  &b=0x8eb09ffedec  a=42 b=10
+      Thread 2: &a=0x7fff19ffdc80  &b=0x8eb09dfddec  a=42 b=20
+      Thread 0: &a=0x7fff19ffdc80  &b=0x7fff19ffdc2c  a=42 b=0
+      After: a=42 b=100
+
+   Here, we can see that the memory address of the shared variable is the same 
+   while those of the threads are different for the private variable.
 
 Default Clause
 ~~~~~~~~~~~~~~
