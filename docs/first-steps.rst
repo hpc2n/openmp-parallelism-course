@@ -694,7 +694,7 @@ The following exercises and the supplied solution are in C
       :linenos:
 
       // On cluster Kebnekaise
-      // ml foss/2023b
+      // ml foss/2025b
       // gcc -O3 -march=native -fopenmp -o test.x 1a-hello-openmp.c -lm
       #include <stdio.h>
 
