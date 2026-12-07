@@ -316,6 +316,11 @@ Mathematical notation: :math:`v_i = 4i`
    Here, we can see that the memory address of the shared variable is the same 
    while those of the threads are different for the private variable.
 
+   Note that in C/C++ one can manually access the memory addresses of variables even
+   in a parallel region and modify them for the different threads. This is not supported in OpenMP,
+   where one needs to stick to the standard directives and functions provided by the standard.
+
+
 Default Clause
 ~~~~~~~~~~~~~~
 
