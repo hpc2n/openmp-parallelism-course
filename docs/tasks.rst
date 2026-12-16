@@ -73,7 +73,7 @@ The familiar ``if``, ``private``, ``firstprivate``, and ``shared`` clauses can h
              return 0;
          }
 
-   .. tab:: Fortran
+   .. tab:: Fortran/
 
       .. code-block:: fortran
 
@@ -547,8 +547,8 @@ The ``nowait`` clause removes the implicit barrier at the end of ``single``; the
 .. challenge::
 
     The following function takes an integer as input, and writes the thread number that handles
-    the execution of the function. Use ``tasks`` to parallelize a *for* loop where each task
-    executes this function:
+    the execution of the function. Use ``tasks`` to parallelize a *for* loop where at each iteration *i*
+    the function is executed:
 
     .. code-block:: c
         :linenos:
@@ -1005,7 +1005,12 @@ With the ``if`` clause on a task construct, a false condition generates an **und
 Final Tasks
 -----------
 
-The ``final`` clause marks the generated task as final if its expression is true. Child tasks encountered within a final task are themselves final and **included**. This reduces task creation overhead in deep recursion; it does *not* prevent the task's own code from recursively executing.
+The ``final`` clause marks the generated task as final if its expression is true. 
+A final tasks can be deferred. However, children and descendant tasks become 
+**final** and **included**, and they are executed immediately. 
+If the expression evaluates to false, we have a non-final task. Here, the descendants
+follow the standar scheduling rules, where they can be deferred. This clause 
+can reduce the scheduling overhead in algorithms with several levels of recursion.
 
 **final clause**
 
@@ -1039,48 +1044,63 @@ The ``final`` clause marks the generated task as final if its expression is true
 
         // On cluster Kebnekaise
         // ml foss
-        // export OMP_NUM_THREADS=1
+        // export OMP_NUM_THREADS=4
         // gcc -O3 -march=native -fopenmp -o test.x 16-finalclause-task-openmp.c -lm
         #include <stdio.h>
         #include <omp.h>
-        void process_task(int task_id) {
-            printf("Processing iteration task %d in thread %d\n", task_id, omp_get_thread_num());
-        }
-        int main() {
-            int n = 5; // Threshold for the final clause
+
+        int main(void)
+        {
+            int n = 5;
+
             #pragma omp parallel
             {
                 #pragma omp single
                 {
                     for (int i = 0; i < 10; i++) {
-                        // when i <= n, the task and its child tasks are final and included
-                        // when i > n, task is final and child tasks are regular tasks
-                        #pragma omp task final(i <= n)
+
+                        #pragma omp task firstprivate(i) final(i <= n)
                         {
-                            process_task(i);
-                            #pragma omp task
+                            #pragma omp critical(output)
                             {
-                                printf("Nested task for %d in thread %d\n", i, omp_get_thread_num());
-                                #pragma omp task
+                                printf("Parent %d: thread %d, final=%d\n",
+                                    i, omp_get_thread_num(),
+                                    omp_in_final());
+                            }
+
+                            #pragma omp task firstprivate(i)
+                            {
+                                #pragma omp critical(output)
                                 {
-                                printf("Subnested task for %d in thread %d\n", i, omp_get_thread_num());
+                                    printf("  Child %d: thread %d, final=%d\n",
+                                        i, omp_get_thread_num(),
+                                        omp_in_final());
+                                }
+
+                                #pragma omp task firstprivate(i)
+                                {
+                                    #pragma omp critical(output)
+                                    {
+                                        printf("    Grandchild %d: thread %d, final=%d\n",
+                                            i, omp_get_thread_num(),
+                                            omp_in_final());
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
+
             return 0;
         }
-
-    Mergeable Tasks
-    A task can be declared as ``mergeable`` for optimization.
-    *Syntax*
 
 Mergeable Tasks
 ---------------
 
-A task may be declared ``mergeable``. If it is undeferred or included, the implementation may reuse the generating task's data environment as an optimization; this is optional and code must not depend on whether the optimization occurs.
+A task may be declared ``mergeable``. If it is undeferred or included, the implementation may merge
+its data environment with that of the generating taks, therefore reducing the possible 
+task management overhead. This is optional and code must not depend on whether the optimization occurs.
 
 **mergeable clause**
 
