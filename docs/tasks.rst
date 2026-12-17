@@ -1136,28 +1136,33 @@ task management overhead. This is optional and code must not depend on whether t
         // gcc -O3 -march=native -fopenmp -o test.x 18b-mergeable-task-openmp.c -lm
         // ml GCCcore/12.3.0 Clang/16.0.6
         // clang -O3 -fopenmp -o test.x 18b-mergeable-task-openmp.c
-        #include <omp.h>
         #include <stdio.h>
-        void process_task(int task_id) {
-            printf("Processing task %d on thread %d\n", task_id, omp_get_thread_num());
-        }
-        int main() {
-            int n = 10; // nr. of iterations
-            #pragma omp parallel
+        #include <omp.h>
+
+        int main(void) {
+
+            #pragma omp parallel num_threads(2)
             {
                 #pragma omp single
                 {
-                    for (int i = 0; i < n; i++) {
-                        // tasks with the mergeable clause
-                        #pragma omp task mergeable
-                        {
-                            process_task(i);
-                        }
+                    int x = 42;
+
+                    printf("Parent task: thread=%d, x=%d, address=%p\n",
+                        omp_get_thread_num(), x, (void *)&x);
+
+                    #pragma omp task if(0) mergeable firstprivate(x)
+                    {
+                        printf("Child task:  thread=%d, x=%d, address=%p\n",
+                            omp_get_thread_num(), x, (void *)&x);
                     }
+
+                    printf("Parent after task: x=%d\n", x);
                 }
             }
+
             return 0;
         }
+
 
 Task Scheduling Points
 ----------------------
