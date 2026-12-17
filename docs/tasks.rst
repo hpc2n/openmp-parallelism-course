@@ -10,8 +10,6 @@ The Task Directive
  - Learn how to construct a task graph in a centralised manner.
  - Learn how to wait tasks to complete their execution.
 
-Beyond Regular Loops
-
 Regular vs. Irregular Structures
 --------------------------------
 

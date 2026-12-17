@@ -475,7 +475,7 @@ performed by different threads.
              for (int i = 0; i < n; i++)
                  b[i] = cos((double)i); // implicit barrier
 
-             #pragma omp for
+             #pragma omp for nowait
              for (int i = 0; i < n; i++)
                  t[i] = a[i] + b[i];
          }
@@ -501,6 +501,7 @@ performed by different threads.
              do i = 1, n
                  t(i) = a(i) + b(i)
              end do
+             !$omp end do nowait
          !$omp end parallel
 
 The first loop initializes ``a`` without a barrier. The **second** loop
@@ -527,7 +528,7 @@ of synchronization rather than a performance recommendation.
              for (int j = 0; j < m; j++)
                  b[j] = funcB(j);  // barrier synchronizes both arrays
 
-             #pragma omp for
+             #pragma omp for nowait
              for (int i = 0; i < n; i++)
                  for (int j = 0; j < m; j++)
                      t[i][j] = a[i] * b[j];
@@ -556,6 +557,7 @@ of synchronization rather than a performance recommendation.
                      t(i,j) = a(i) * b(j)
                  end do
              end do
+             !$omp end do nowait
          !$omp end parallel
 
 Performance Impact of ``nowait``
@@ -614,7 +616,7 @@ by the same threads without an intervening worksharing barrier.
              for (int i = 0; i < n; i++)
                  b[i] = cos((double)i);
 
-             #pragma omp for schedule(static)
+             #pragma omp for schedule(static) nowait
              for (int i = 0; i < n; i++)
                  t[i] = a[i] + b[i];
          }
@@ -640,6 +642,7 @@ by the same threads without an intervening worksharing barrier.
              do i = 1, n
                  t(i) = a(i) + b(i)
              end do
+             !$omp end do nowait
          !$omp end parallel
 
 In each loop, the same thread handles a given index. For example,
