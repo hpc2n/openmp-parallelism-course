@@ -364,7 +364,7 @@ Here each generated task starts with its own copy of ``number``. With ``firstpri
     .. code-block:: c
         :linenos:
 
-        #pragma omp parallel private(second) default(none) shared(first, third)
+        #pragma omp parallel default(none) private(second) shared(first, third)
         {
             int fourth = 4;
             #pragma omp task default(none) firstprivate(second, fourth) shared(first, third)
